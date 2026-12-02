@@ -102,6 +102,28 @@ Con «Quiero saber por que el servicio funciona tan lento y a donde me llega la 
 
 El modelo genera `confidence` y Pydantic comprueba que esté entre 0 y 1. Las evals pueden servir para revisar si los tickets con confianza alta tienen menos errores de clasificación.
 
-## 12. Próximo paso del proyecto
+## 12. Agregar respaldo ante errores 503
 
-Durante una prueba Gemini devolvió `503 UNAVAILABLE` por alta demanda. El próximo paso es agregar en `src/llm.py` un proveedor de respaldo configurable con `LLM_FALLBACK_PROVIDER`. La primera prueba será simular un `503` y comprobar que el mismo ticket pasa al respaldo una vez. El reintento de Pydantic sigue cubriendo respuestas cuyo JSON incumple el contrato.
+Gemini devolvió `503 UNAVAILABLE` por alta demanda durante una prueba. Agregamos un respaldo en `src/llm.py` para enviar el mismo ticket al otro proveedor cuando el principal devuelve 503. Por defecto, Gemini respalda a Groq y Groq respalda a Gemini. `LLM_FALLBACK_PROVIDER` permite indicar el respaldo o desactivarlo con un valor vacío.
+
+Simulamos el 503 en ambas direcciones y verificamos que el router llama al respaldo una vez. El reintento de `main.py` sigue cubriendo errores de validación del JSON. Subimos la integración de Groq y el respaldo en el commit `bb98e57`.
+
+## 13. Crear la segunda versión del prompt
+
+Creamos `prompts/triage_v2.yaml` con las instrucciones de v1 y cuatro ejemplos de clasificación, uno por categoría. Esta técnica se llama *few-shot*. Los ejemplos del prompt son distintos de los casos de evaluación.
+
+Agregamos `--prompt v1` y `--prompt v2` a la CLI. La v1 quedó como opción predeterminada. Durante el cambio faltó declarar el argumento obligatorio `ticket` en `argparse`. Lo agregamos nuevamente y verificamos que ambas versiones recibieran el ticket y cargaran su YAML.
+
+## 14. Crear el dataset y ejecutar la primera evaluación
+
+Armamos `evals/dataset.jsonl` con ocho tickets ficticios, dos por categoría. Cada línea guarda el texto en `ticket` y la etiqueta de referencia en `expected_category`. El modelo recibe solo el ticket y el runner usa la etiqueta para calcular los aciertos.
+
+```bash
+python evals/runner.py
+```
+
+El runner ejecutó la CLI 16 veces, ocho por versión, con el mismo modelo de Groq y el respaldo desactivado. Según la primera corrida, v1 y v2 lograron **8/8** cada una, con **2/2** en cada categoría. El empate es un resultado preliminar sobre los ocho casos iniciales.
+
+## Próximo paso
+
+Sumar 22 tickets para llegar a los 30 de la consigna. Incluir casos con palabras que apunten a otra categoría y, una vez definida la regla de prioridad, tickets con dos pedidos. Etiquetarlos antes de correr la evaluación y comparar v1 y v2 con la misma configuración.

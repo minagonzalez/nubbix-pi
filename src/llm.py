@@ -30,8 +30,14 @@ def generar_con_groq(ticket, instrucciones, esquema):  # Envía el ticket a Groq
             },
         },
     )
-    return resultado.choices[0].message.content  # Devuelve el JSON como texto.
 
+    uso = resultado.usage  # Lee los datos de consumo que informó Groq.
+    return resultado.choices[0].message.content, {
+        "provider": "groq",
+        "input_tokens": uso.prompt_tokens if uso else None,
+        "output_tokens": uso.completion_tokens if uso else None,
+        "total_tokens": uso.total_tokens if uso else None,
+    }
 
 def generar_con_gemini(ticket, instrucciones, esquema):  # Envía el ticket a Gemini.
     api_key = os.getenv("GEMINI_API_KEY")  # Lee la clave sin mostrarla.
@@ -50,7 +56,13 @@ def generar_con_gemini(ticket, instrucciones, esquema):  # Envía el ticket a Ge
         },
     )
 
-    return resultado.text  # Devuelve el JSON que Gemini mandó como texto.
+    uso = resultado.usage_metadata  # Lee los datos de consumo que informó Gemini.
+    return resultado.text, {
+        "provider": "gemini",
+        "input_tokens": uso.prompt_token_count if uso else None,
+        "output_tokens": uso.candidates_token_count if uso else None,
+        "total_tokens": uso.total_token_count if uso else None,
+    }
 
 
 def generar_respuesta(ticket, instrucciones, esquema):  # Elige el principal y su respaldo.

@@ -1,0 +1,30 @@
+{"ticket": "Me cobraron dos veces este mes", "expected_category": "billing"}
+{"ticket": "El panel de reportes me muestra error 500", "expected_category": "technical"}
+{"ticket": "Necesito que corrijan el CUIT que figura en la factura del último mes", "expected_category": "billing"}
+{"ticket": "Desde ayer la integración con Mercado Pago no sincroniza las ventas", "expected_category": "technical"}
+{"ticket": "Quiero invitar a mi contadora y darle permiso de solo lectura", "expected_category": "account"}
+{"ticket": "La persona que administraba la cuenta ya no trabaja acá. ¿Cómo cambio el correo del administrador?", "expected_category": "account"}
+{"ticket": "¿Tienen alguna capacitación para aprender a usar Nubbix?", "expected_category": "other"}
+{"ticket": "¿Hay algún lugar donde pueda sugerir una función nueva?", "expected_category": "other"}
+{"ticket":"El comprobante abre perfecto, pero el total no coincide con lo que salió de mi tarjeta. ¿Me revisan la diferencia?","expected_category":"billing"}
+{"ticket":"Le doy a descargar la factura y se cierra la app. Desde la compu de mi socio pasa lo mismo.","expected_category":"technical"}
+{"ticket":"La nueva encargada necesita ver cuánto vendimos, pero no debería poder borrar nada. ¿Cómo la configuro?","expected_category":"account"}
+{"ticket":"Antes de contratar, ¿me pueden mostrar una demo del módulo de inventario con datos de ejemplo?","expected_category":"other"}
+{"ticket":"Cambié al plan básico antes de la renovación y en la tarjeta todavía aparece el precio del anterior.","expected_category":"billing"}
+{"ticket":"Entro con mi usuario de siempre y, al abrir la pantalla de permisos, queda el circulito cargando para todos.","expected_category":"technical"}
+{"ticket":"Ya invité a un empleado pero escribí mal su correo. ¿Cómo anulo esa invitación y le mando otra?","expected_category":"account"}
+{"ticket":"En el resumen me figuran dos débitos iguales. En Nubbix solo veo un pago, ¿pueden verificar cuál corresponde?","expected_category":"billing"}
+{"ticket":"El excel de ventas se baja, pesa cero bytes y no abre. A mis compañeros les sale igual.","expected_category":"technical"}
+{"ticket":"Ya no tengo el celu donde recibía los códigos de acceso. ¿Cómo cambio el número asociado a mi usuario?","expected_category":"account"}
+{"ticket":"¿Tienen un programa para que los estudios contables recomienden el producto a sus clientes?","expected_category":"other"}
+{"ticket":"La suscripción dice activa, pero quiero saber qué día se vuelve a cobrar y por cuánto.","expected_category":"billing"}
+{"ticket":"No me sincroniza los pagos: en Mercado Pago aparecen aprobados, pero en el panel quedan pendientes desde ayer.","expected_category":"technical"}
+{"ticket":"Ya pagué el plan para la segunda sucursal. ¿Cómo hago para que cada empleado vea solo su sucursal?","expected_category":"account"}
+{"ticket":"Estoy haciendo una comparación de sistemas. ¿Tienen una ficha pública con las funciones del producto?","expected_category":"other"}
+{"ticket":"Cancelé la renovación el mes pasado y hoy apareció otro cargo en el banco. ¿Lo pueden revisar?","expected_category":"billing"}
+{"ticket":"Cuando guardo una venta con descuento, aparece un cartel de error y la operación queda sin registrar.","expected_category":"technical"}
+{"ticket":"La persona que abrió la cuenta se va del negocio. ¿Se puede transferir la titularidad a mi usuario?","expected_category":"account"}
+{"ticket":"¿Publican en algún lado las novedades de cada versión? Quiero seguir los cambios del producto.","expected_category":"other"}
+{"ticket":"Me dicen que el valor era más IVA, pero la propuesta que me mandaron decía precio final. ¿Podemos revisar lo facturado?","expected_category":"billing"}
+{"ticket":"El QR del panel se ve cortado y los celulares no lo leen. Probé desde dos navegadores.","expected_category":"technical"}
+{"ticket":"¿Dónde consulto si tienen previsto agregar un modo sin conexión? Lo necesitaríamos para una feria.","expected_category":"other"}
