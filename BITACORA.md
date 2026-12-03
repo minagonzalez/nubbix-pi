@@ -124,6 +124,47 @@ python evals/runner.py
 
 El runner ejecutó la CLI 16 veces, ocho por versión, con el mismo modelo de Groq y el respaldo desactivado. Según la primera corrida, v1 y v2 lograron **8/8** cada una, con **2/2** en cada categoría. El empate es un resultado preliminar sobre los ocho casos iniciales.
 
+## 15. Comparar los prompts con 30 tickets
+
+Sumamos 22 tickets y les asignamos una categoría esperada antes de evaluar. Varios mencionan términos de otra categoría, por ejemplo una factura que la app no logra descargar. La etiqueta se decide según el pedido principal.
+
+Volvimos a correr `python evals/runner.py` con Groq y el respaldo desactivado.
+
+| Versión | Total | billing | technical | account | other |
+| --- | --- | --- | --- | --- | --- |
+| v1 | 27/30 (90 %) | 8/8 | 8/8 | 6/7 | 5/7 |
+| v2 | 30/30 (100 %) | 8/8 | 8/8 | 7/7 | 7/7 |
+
+La v2 acertó tres casos más en esta corrida, uno de `account` y dos de `other`. Es la evidencia que tenemos para preferir los ejemplos *few-shot* en este dataset.
+
+## 16. Registrar latencia y tokens por intento
+
+En `src/main.py`, `perf_counter()` mide los segundos desde la primera llamada hasta que Pydantic valida la respuesta. El tiempo incluye el reintento o el respaldo si se usaron. `src/llm.py` devuelve el texto JSON junto con el proveedor y los tokens que reporta la API.
+
+Guardamos cada consumo en `usos` antes de validar el JSON. Así, una respuesta inválida puede aportar tokens al total. `src/metrics.py` escribe una línea en `data/metrics.jsonl` por ticket resuelto, con fecha UTC, versión del prompt, latencia, proveedor de la respuesta validada, detalle en `attempts` y totales de tokens. Si falta un dato de uso en una respuesta registrada, su total queda en `null`. Una llamada que falla con 503 sin devolver datos de uso aporta tiempo a la latencia.
+
+Con Groq verificamos una línea con un intento, 407 tokens de entrada, 274 de salida y 681 en total, en 1,486 segundos. Subimos el dataset, el runner, el prompt v2 y las métricas en el commit `2755a15`.
+
+## 17. Verificar el consumo de dos intentos
+
+Usamos respuestas simuladas con `unittest.mock`. La primera devolvió `{}` con 150 tokens y Pydantic la rechazó. La segunda devolvió un JSON válido con 180 tokens. Verificamos una única línea de métricas con dos entradas en `attempts` y 330 tokens en total (220 de entrada y 110 de salida). La prueba escribió en una carpeta temporal y funcionó sin llamar a las APIs.
+
+## 18. Estimar el costo por modelo
+
+En `src/llm.py`, el mismo nombre de modelo se usa para hacer la llamada y llenar el campo `model`. Gemini también registra `reasoning_tokens` porque los tokens de razonamiento se estiman con la tarifa de salida.
+
+En `src/metrics.py`, multiplicamos los tokens de entrada y de salida facturables por sus tarifas respectivas y dividimos por un millón. Guardamos `estimated_cost_usd` para cada intento y sumamos los importes para el ticket. Si falta la tarifa o un dato de consumo necesario, el costo de ese intento y el total quedan en `null`.
+
+Las tarifas de referencia en el código son USD 0,17 de entrada y 0,36 de salida para `openai/gpt-oss-20b`, y USD 0,25 y 1,50 para `gemini-3.1-flash-lite`, siempre por millón de tokens. Son estimaciones a tarifa estándar. La ficha individual de Groq lista valores distintos de los del catálogo que usamos. [Catálogo de Groq](https://console.groq.com/docs/models) · [Ficha de GPT-OSS 20B](https://console.groq.com/docs/model/openai/gpt-oss-20b) · [Precios de Gemini](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite)
+
+Probamos un consumo simulado de cada proveedor. Los costos calculados fueron USD 0,00016783 para Groq y USD 0,000115 para Gemini, con un total de USD 0,00028283. También comprobamos que un dato de consumo faltante produce un total en `null`.
+
+## 19. Registrar el fallback en una llamada real
+
+La prueba directa a Gemini devolvió `503 UNAVAILABLE` por alta demanda. Con `LLM_PROVIDER=gemini` y `LLM_FALLBACK_PROVIDER=groq`, Groq pudo responder al mismo ticket. Agregamos en `llm.py` el proveedor solicitado y la información del respaldo. `metrics.py` los incluye en el registro general y conserva el detalle en `attempts`.
+
+La línea final mostró `requested_provider: "gemini"`, `provider: "groq"`, `fallback_used: true` y `fallback_reason: "http_503"`. La latencia fue de 2,52 segundos e incluyó ambas llamadas. Groq reportó 410 tokens de entrada y 402 de salida, 812 en total, con un costo estimado de USD 0,00021442. Gemini no devolvió datos de consumo y por eso el detalle de `attempts` contiene solo la respuesta de Groq.
+
 ## Próximo paso
 
-Sumar 22 tickets para llegar a los 30 de la consigna. Incluir casos con palabras que apunten a otra categoría y, una vez definida la regla de prioridad, tickets con dos pedidos. Etiquetarlos antes de correr la evaluación y comparar v1 y v2 con la misma configuración.
+Agregar los controles de seguridad de entrada y salida. Empezaremos por comprobar que un ticket normal pase y que un pedido de revelar el prompt interno se bloquee antes de llamar al modelo.

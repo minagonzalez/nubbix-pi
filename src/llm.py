@@ -15,8 +15,9 @@ def generar_con_groq(ticket, instrucciones, esquema):  # Envía el ticket a Groq
     esquema["additionalProperties"] = False  # El modo estricto de Groq exige prohibir campos extra.
 
     cliente = Groq(api_key=api_key)  # Prepara el cliente con la clave local.
+    modelo = "openai/gpt-oss-20b"  # Identifica el modelo para la llamada y las métricas.
     resultado = cliente.chat.completions.create(
-        model="openai/gpt-oss-20b",  # Elige el modelo que ejecuta Groq.
+        model=modelo,  # Envía a Groq el nombre del modelo.
         messages=[
             {"role": "system", "content": instrucciones},  # Prompt YAML y corrección si hubo un fallo.
             {"role": "user", "content": ticket},  # Texto del ticket.
@@ -34,6 +35,7 @@ def generar_con_groq(ticket, instrucciones, esquema):  # Envía el ticket a Groq
     uso = resultado.usage  # Lee los datos de consumo que informó Groq.
     return resultado.choices[0].message.content, {
         "provider": "groq",
+        "model": modelo,  # Guarda el modelo que se usó en este intento.
         "input_tokens": uso.prompt_tokens if uso else None,
         "output_tokens": uso.completion_tokens if uso else None,
         "total_tokens": uso.total_tokens if uso else None,
@@ -46,8 +48,9 @@ def generar_con_gemini(ticket, instrucciones, esquema):  # Envía el ticket a Ge
         raise SystemExit("Falta GEMINI_API_KEY en el archivo .env")
 
     client = genai.Client(api_key=api_key)  # Prepara la conexión a Gemini.
+    modelo = "gemini-3.1-flash-lite"  # Identifica el modelo para la llamada y las métricas.
     resultado = client.models.generate_content(
-        model="gemini-3.1-flash-lite",  # Usa el modelo que ya probaste.
+        model=modelo,  # Envía a Gemini el nombre del modelo.
         contents=ticket,  # Envía el texto que escribiste en la terminal.
         config={
             "system_instruction": instrucciones,  # Envía el prompt base y, si corresponde, la corrección.
@@ -59,8 +62,10 @@ def generar_con_gemini(ticket, instrucciones, esquema):  # Envía el ticket a Ge
     uso = resultado.usage_metadata  # Lee los datos de consumo que informó Gemini.
     return resultado.text, {
         "provider": "gemini",
+        "model": modelo,  # Guarda el modelo que se usó en este intento.
         "input_tokens": uso.prompt_token_count if uso else None,
         "output_tokens": uso.candidates_token_count if uso else None,
+        "reasoning_tokens": (uso.thoughts_token_count or 0) if uso else None,  # Se cobran a tarifa de salida.
         "total_tokens": uso.total_token_count if uso else None,
     }
 
@@ -78,12 +83,18 @@ def generar_respuesta(ticket, instrucciones, esquema):  # Elige el principal y s
         raise SystemExit("LLM_FALLBACK_PROVIDER debe indicar el otro proveedor o quedar vacío.")
 
     try:
-        return proveedores[principal](ticket, instrucciones, esquema)
+        texto, uso = proveedores[principal](ticket, instrucciones, esquema)
+        return texto, {**uso, "requested_provider": principal, "fallback_used": False}
     except (ServerError, APIStatusError) as error:
         # Gemini guarda el código en code y Groq en status_code.
         codigo = error.code if isinstance(error, ServerError) else error.status_code
         if codigo != 503 or not respaldo:
             raise  # Propaga el error original cuando no corresponde usar el respaldo.
 
-    # Hace un único cambio de proveedor para esta llamada del router.
-    return proveedores[respaldo](ticket, instrucciones, esquema)
+    texto, uso = proveedores[respaldo](ticket, instrucciones, esquema)
+    return texto, {
+        **uso,  # Conserva el proveedor que respondió, el modelo y sus tokens.
+        "requested_provider": principal,  # Guarda a quién llamamos primero.
+        "fallback_used": True,
+        "fallback_reason": "http_503",
+    }
