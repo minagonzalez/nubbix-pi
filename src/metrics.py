@@ -21,13 +21,14 @@ def calcular_costo(uso):
     precio_entrada, precio_salida = tarifa
     return (entrada * precio_entrada + salida * precio_salida) / 1_000_000
 
-def registrar_metrica(version_prompt, latencia, usos):  # Recibe la versión y el tiempo medido en main.py.
+def registrar_metrica(version_prompt, latencia, usos, llamadas):  # Recibe la versión y el tiempo medido en main.py.
     metrica = {
         "timestamp": datetime.now(timezone.utc).isoformat(),  # Fecha y hora en UTC.
         "prompt_version": version_prompt,  # Guarda "v1" o "v2".
         "latency_seconds": round(latencia, 3),  # Guarda los segundos con hasta tres decimales.
     }
 
+    metrica["provider_calls"] = llamadas  # Incluye las llamadas fallidas y las exitosas.
     metrica["provider"] = usos[-1]["provider"]  # Proveedor de la respuesta validada.
     metrica["requested_provider"] = usos[0]["requested_provider"]
     metrica["fallback_used"] = any(uso["fallback_used"] for uso in usos)

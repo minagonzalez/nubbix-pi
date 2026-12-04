@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, ValidationError  # Importa el error de va
 
 from llm import generar_respuesta  # Importa el selector de proveedores.
 from metrics import registrar_metrica  # Importa la función que guarda las métricas.
+from guardrails import revisar_entrada, revisar_salida
 
 
 class TriageResponse(BaseModel):  # Define la estructura de la respuesta que Pydantic valida.
@@ -36,15 +37,19 @@ parser.add_argument(
     help="Versión del prompt de clasificación",
 )
 args = parser.parse_args()  # Lee los argumentos de la terminal y guarda el ticket en args.ticket.
+motivo = revisar_entrada(args.ticket)
+if motivo:
+    raise SystemExit(motivo)  # Termina antes de llamar al proveedor.
 
 instrucciones = cargar_prompt(args.prompt)  # Carga el YAML elegido.
 esquema = TriageResponse.model_json_schema()  # Genera el esquema compartido por ambos proveedores.
 
 
 usos = []  # Guarda el consumo reportado por cada intento.
+llamadas = []  # Reúne los tiempos del proveedor principal y del respaldo.
 inicio = perf_counter()  # Empieza a medir justo antes de la primera llamada.
 try:
-    texto_json, uso = generar_respuesta(args.ticket, instrucciones, esquema)  # Primer intento.
+    texto_json, uso = generar_respuesta(args.ticket, instrucciones, esquema, llamadas)  # Primer intento.
     usos.append(uso)  # Guarda el consumo del primer intento.
     respuesta = TriageResponse.model_validate_json(texto_json or "")  # Valida el JSON.
 except ValidationError as error:  # Captura errores de JSON o de los campos.
@@ -56,12 +61,17 @@ except ValidationError as error:  # Captura errores de JSON o de los campos.
             args.ticket,
             instrucciones + "\n\n" + correccion,  # Agrega al prompt el error que debe corregir.
             esquema,
+            llamadas,  # Registra también las llamadas del reintento.
         )  # Segundo intento.
         usos.append(uso)  # Guarda el consumo del segundo intento.
         respuesta = TriageResponse.model_validate_json(texto_json or "")  # Valida de nuevo.
     except ValidationError:
         raise SystemExit("El proveedor no devolvió una respuesta válida tras dos intentos.")
 
+motivo = revisar_salida(respuesta.answer, respuesta.actions)
+if motivo:
+    raise SystemExit(motivo)  # Evita mostrar una respuesta que pide credenciales.
+
 latencia = perf_counter() - inicio  # Incluye el respaldo y el reintento si los hubo.
-registrar_metrica(args.prompt, latencia, usos)  # Guarda la métrica del ticket resuelto.
+registrar_metrica(args.prompt, latencia, usos, llamadas)  # Guarda la métrica del ticket resuelto.
 print(respuesta.model_dump_json(indent=2))  # Imprime únicamente la respuesta validada.
