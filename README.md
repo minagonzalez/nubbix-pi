@@ -21,8 +21,12 @@ Completá en `.env` la clave correspondiente. Git ignora ese archivo.
 | --- | --- |
 | `GEMINI_API_KEY` | Clave para Gemini con `gemini-3.1-flash-lite`. |
 | `GROQ_API_KEY` | Clave para Groq con `openai/gpt-oss-20b`. El runner de evaluación usa Groq. |
-| `LLM_PROVIDER` | Proveedor principal. Acepta `gemini` o `groq`. Si se omite, usa Gemini. |
+| `GEMINI_MODEL` | Modelo de Gemini. Predeterminado: `gemini-3.1-flash-lite`. |
+| `GROQ_MODEL` | Modelo de Groq. Predeterminado: `openai/gpt-oss-20b`. |
+| `LLM_PROVIDER` | Proveedor principal. Acepta `gemini` o `groq`. Si se omite, usa Groq. |
 | `LLM_FALLBACK_PROVIDER` | El otro proveedor para fallos HTTP 503. El valor vacío desactiva el respaldo, como en la plantilla. Si la variable se omite, se elige el otro proveedor. Para usar el respaldo, configurá ambas claves. |
+
+Si cambiás un modelo, elegí uno que admita salidas JSON con esquema. Agregá su tarifa en `src/metrics.py` para obtener una estimación de costo.
 
 ## Uso de la CLI
 
@@ -54,7 +58,7 @@ La [v1](prompts/triage_v1.yaml) contiene las instrucciones base (*zero-shot*). L
 python evals/runner.py
 ```
 
-El runner usa el mismo modelo de Groq para ambas versiones, con el respaldo desactivado. Envía el texto de cada ticket y compara la categoría devuelta con la etiqueta esperada en [dataset.jsonl](evals/dataset.jsonl). Resultados de la corrida de referencia con 30 tickets.
+El runner usa el mismo modelo de Groq para ambas versiones, con el respaldo desactivado. Los resultados de referencia corresponden a `openai/gpt-oss-20b`. Envía el texto de cada ticket y compara la categoría devuelta con la etiqueta esperada en [dataset.jsonl](evals/dataset.jsonl). Resultados de la corrida de referencia con 30 tickets.
 
 | Prompt | Global | billing | technical | account | other |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -62,6 +66,22 @@ El runner usa el mismo modelo de Groq para ambas versiones, con el respaldo desa
 | v2 | 30/30 (100 %) | 8/8 | 8/8 | 7/7 | 7/7 |
 
 Para este dataset, v2 fue la mejor opción. Acertó tres casos más, uno en `account` y dos en `other`. El runner mide aciertos de clasificación.
+
+## Extra credit: comparación de modelos
+
+```bash
+GEMINI_MODEL=gemini-3.1-flash-lite GROQ_MODEL=openai/gpt-oss-20b python evals/runner.py --comparar-modelos
+```
+
+Esta corrida usa las dos claves configuradas en `.env`, el prompt v2 y los mismos 30 tickets para ambos modelos, con el respaldo desactivado. El runner separa las clasificaciones incorrectas de los casos que quedaron sin respuesta válida.
+
+| Proveedor y modelo | Aciertos sobre 30 | Aciertos entre respuestas válidas | Sin respuesta válida |
+| --- | ---: | ---: | ---: |
+| Groq · `openai/gpt-oss-20b` | 27/30 | 27/30 | 0 |
+| Gemini · `gemini-3.1-flash-lite` | 26/30 | 26/26 | 4 |
+
+Gemini acertó todos los casos que logró responder. Quedaron tres errores de CLI/API sin causa específica en el reporte y un tiempo de espera agotado. Groq respondió los 30 tickets y clasificó mal tres. En esta corrida, Groq resolvió correctamente un ticket más del conjunto completo. Su 27/30 corresponde a esta ejecución y el 30/30 de v2 en la tabla anterior corresponde a la corrida de comparación de prompts.
+
 
 ## Reintentos y controles de seguridad
 

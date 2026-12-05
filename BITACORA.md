@@ -165,6 +165,24 @@ La prueba directa a Gemini devolvió `503 UNAVAILABLE` por alta demanda. Con `LL
 
 La línea final mostró `requested_provider: "gemini"`, `provider: "groq"`, `fallback_used: true` y `fallback_reason: "http_503"`. La latencia fue de 2,52 segundos e incluyó ambas llamadas. Groq reportó 410 tokens de entrada y 402 de salida, 812 en total, con un costo estimado de USD 0,00021442. Gemini no devolvió datos de consumo y por eso el detalle de `attempts` contiene solo la respuesta de Groq.
 
-## Próximo paso
+## 20. Agregar guardrails de entrada y salida
 
-Agregar los controles de seguridad de entrada y salida. Empezaremos por comprobar que un ticket normal pase y que un pedido de revelar el prompt interno se bloquee antes de llamar al modelo.
+`src/guardrails.py` revisa el ticket antes de enviarlo al modelo y busca pedidos de credenciales en `answer` y `actions` después de que Pydantic valida el JSON. Probamos un reclamo normal y un pedido de mostrar el prompt interno. El primero se clasificó como `billing` y el segundo se bloqueó antes de llamar al proveedor.
+
+Probamos el control de salida primero como función y después desde la CLI con una respuesta simulada. El JSON tenía la estructura correcta, pero incluía «Compartí tu contraseña» como acción. Verificamos que la CLI mostrara el motivo del bloqueo, dejara vacía la salida estándar y no registrara el ticket como resuelto. Los controles se basan en frases concretas.
+
+## 21. Medir la latencia de cada proveedor
+
+Conservamos `latency_seconds` como duración total de la solicitud y agregamos `provider_calls` para registrar proveedor, modelo, duración, estado y código HTTP por llamada. Con un 503 simulado, vimos una llamada fallida a Gemini y una exitosa a Groq. También simulamos un JSON inválido y verificamos que el reintento quedara registrado como una segunda llamada al mismo proveedor.
+
+`attempts` sigue guardando el consumo de las respuestas recibidas. Por eso una llamada fallida puede aparecer en `provider_calls` y carecer de datos de tokens y costo en `attempts`.
+
+## 22. Preparar la configuración y el README
+
+Creamos `.env.example` con claves vacías y respaldo desactivado en la plantilla. Fijamos en `requirements.txt` las cinco dependencias verificadas en el entorno de desarrollo. El `README.md` explica cómo instalar la CLI, elegir proveedor y prompt, reproducir las evaluaciones, interpretar las métricas y entender el alcance de los guardrails. También documenta el uso de IA como apoyo durante el desarrollo.
+
+Subimos estos avances a `main` en el commit `b796a59`.
+
+## Próximos pasos
+
+Verificar la instalación y el uso desde un clon limpio, completar un extra credit de la rúbrica y revisar el repositorio antes de hacerlo público para la entrega.

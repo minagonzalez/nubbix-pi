@@ -12,7 +12,7 @@ MODELO_GROQ = "openai/gpt-oss-20b"
 MODELO_GEMINI = "gemini-3.1-flash-lite"
 
 
-def generar_con_groq(ticket, instrucciones, esquema):  # Envía el ticket a Groq.
+def generar_con_groq(ticket, instrucciones, esquema, modelo=MODELO_GROQ):  # Envía el ticket a Groq.
     api_key = os.getenv("GROQ_API_KEY")  # Lee la clave que cargamos desde .env.
     if not api_key:
         raise SystemExit("Falta GROQ_API_KEY en el archivo .env")
@@ -21,7 +21,6 @@ def generar_con_groq(ticket, instrucciones, esquema):  # Envía el ticket a Groq
     esquema["additionalProperties"] = False  # El modo estricto de Groq exige prohibir campos extra.
 
     cliente = Groq(api_key=api_key)  # Prepara el cliente con la clave local.
-    modelo = MODELO_GROQ  # Identifica el modelo para la llamada y las métricas.
     resultado = cliente.chat.completions.create(
         model=modelo,  # Envía a Groq el nombre del modelo.
         messages=[
@@ -47,14 +46,13 @@ def generar_con_groq(ticket, instrucciones, esquema):  # Envía el ticket a Groq
         "total_tokens": uso.total_tokens if uso else None,
     }
 
-def generar_con_gemini(ticket, instrucciones, esquema):  # Envía el ticket a Gemini.
+def generar_con_gemini(ticket, instrucciones, esquema, modelo=MODELO_GEMINI):  # Envía el ticket a Gemini.
     api_key = os.getenv("GEMINI_API_KEY")  # Lee la clave sin mostrarla.
 
     if not api_key:  # Sale con un mensaje claro si falta la clave.
         raise SystemExit("Falta GEMINI_API_KEY en el archivo .env")
 
     client = genai.Client(api_key=api_key)  # Prepara la conexión a Gemini.
-    modelo = MODELO_GEMINI  # Identifica el modelo para la llamada y las métricas.
     resultado = client.models.generate_content(
         model=modelo,  # Envía a Gemini el nombre del modelo.
         contents=ticket,  # Envía el texto que escribiste en la terminal.
@@ -82,7 +80,7 @@ def llamar_y_medir(proveedor, modelo, funcion, ticket, instrucciones, esquema, l
     codigo_http = None
 
     try:
-        return funcion(ticket, instrucciones, esquema)
+        return funcion(ticket, instrucciones, esquema, modelo)
     except Exception as error:
         estado = "error"
         codigo_http = getattr(error, "status_code", None) or getattr(error, "code", None)
@@ -101,8 +99,11 @@ def llamar_y_medir(proveedor, modelo, funcion, ticket, instrucciones, esquema, l
 def generar_respuesta(ticket, instrucciones, esquema, llamadas):  # Elige el principal y su respaldo.
     load_dotenv()  # Carga las claves y la configuración del archivo .env.
     proveedores = {"gemini": generar_con_gemini, "groq": generar_con_groq}
-    modelos = {"gemini": MODELO_GEMINI, "groq": MODELO_GROQ}
-    principal = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
+    modelos = {
+        "gemini": os.getenv("GEMINI_MODEL", "").strip() or MODELO_GEMINI,
+        "groq": os.getenv("GROQ_MODEL", "").strip() or MODELO_GROQ,
+    }  # Si el valor está vacío, conserva el modelo predeterminado.
+    principal = os.getenv("LLM_PROVIDER", "groq").strip().lower()
     if principal not in proveedores:
         raise SystemExit("LLM_PROVIDER debe ser gemini o groq.")
 
