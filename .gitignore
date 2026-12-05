@@ -3,3 +3,5 @@
 __pycache__/
 *.pyc
 /BITACORA.md
+/probar_gemini.py
+/probar_groq.py

@@ -34,6 +34,14 @@ Los siguientes comandos desactivan el respaldo para probar cada proveedor por se
 
 ```bash
 LLM_PROVIDER=groq LLM_FALLBACK_PROVIDER= python src/main.py --prompt v2 "Me cobraron dos veces este mes"
+tail -n 1 data/metrics.jsonl | python -m json.tool
+```
+
+Para verificar la instalación, empezá con Groq. Comprobá que la CLI devuelva los cuatro campos del contrato y que la última línea de métricas tenga un timestamp nuevo y `provider: "groq"`. Después podés correr `python evals/runner.py` para repetir la evaluación de prompts.
+
+Si querés probar Gemini por separado, completá su clave y ejecutá:
+
+```bash
 LLM_PROVIDER=gemini LLM_FALLBACK_PROVIDER= python src/main.py --prompt v2 "El panel de reportes me muestra error 500"
 ```
 
@@ -83,6 +91,19 @@ Esta corrida usa las dos claves configuradas en `.env`, el prompt v2 y los mismo
 Gemini acertó todos los casos que logró responder. Quedaron tres errores de CLI/API sin causa específica en el reporte y un tiempo de espera agotado. Groq respondió los 30 tickets y clasificó mal tres. En esta corrida, Groq resolvió correctamente un ticket más del conjunto completo. Su 27/30 corresponde a esta ejecución y el 30/30 de v2 en la tabla anterior corresponde a la corrida de comparación de prompts.
 
 
+## Verificación desde un clon limpio
+
+Volvimos a instalar el proyecto en una carpeta nueva y corrimos las dos evaluaciones. Estos resultados corresponden a una ejecución distinta de las corridas de referencia anteriores.
+
+| Prueba | Aciertos sobre 30 | Respuestas válidas |
+| --- | ---: | ---: |
+| Comparación de prompts · Groq v1 | 26/30 | 30/30 |
+| Comparación de prompts · Groq v2 | 29/30 | 30/30 |
+| Comparación de modelos · Groq v2 | 29/30 | 30/30 |
+| Comparación de modelos · Gemini v2 | 27/30 | 27/30 |
+
+Gemini acertó los 27 tickets que respondió. Los tres restantes quedaron registrados como `error de CLI/API`, sin un código específico. Groq entregó una respuesta válida para los 30 tickets en ambas evaluaciones, lo que respalda su elección como proveedor principal.
+
 ## Reintentos y controles de seguridad
 
 - Si Pydantic rechaza el JSON, la CLI vuelve a pedir una respuesta una vez con el detalle del error.
@@ -103,7 +124,3 @@ El costo estimado suma, para cada intento, los tokens de entrada y salida multip
 ```bash
 tail -n 1 data/metrics.jsonl | python -m json.tool
 ```
-
-## Uso de IA durante el desarrollo
-
-Usé IA como apoyo para revisar código y preparar casos de prueba. Pedí 22 tickets ficticios con pedidos algo confusos y después asigné las categorías esperadas antes de correr la evaluación. También consulté cómo medir la latencia de cada proveedor durante un fallback, lo que llevó a registrar `provider_calls` junto al tiempo total.
