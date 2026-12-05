@@ -103,3 +103,7 @@ El costo estimado suma, para cada intento, los tokens de entrada y salida multip
 ```bash
 tail -n 1 data/metrics.jsonl | python -m json.tool
 ```
+
+## Uso de IA durante el desarrollo
+
+Usé IA como apoyo para revisar código y preparar casos de prueba. Pedí 22 tickets ficticios con pedidos algo confusos y después asigné las categorías esperadas antes de correr la evaluación. También consulté cómo medir la latencia de cada proveedor durante un fallback, lo que llevó a registrar `provider_calls` junto al tiempo total.
